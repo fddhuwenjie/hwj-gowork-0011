@@ -53,6 +53,9 @@ func (s *Service) RegisterSpecimen(category, name string, condition domain.Speci
 	}
 
 	status := domain.SpecimenAvailable
+	if condition == domain.ConditionPoor {
+		status = domain.SpecimenRestricted
+	}
 
 	s.specSeq++
 	spec := domain.Specimen{
