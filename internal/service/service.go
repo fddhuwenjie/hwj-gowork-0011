@@ -214,7 +214,6 @@ func (s *Service) ReturnLoan(loanID string, damaged bool) error {
 		if err != nil {
 			return ErrSpecimenNotFound
 		}
-		spec.Condition = domain.ConditionPoor
 		spec.Status = domain.SpecimenRestricted
 		if err := s.repo.UpdateSpecimen(spec); err != nil {
 			return err
