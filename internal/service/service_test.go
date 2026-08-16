@@ -54,6 +54,26 @@ func TestDuplicateActiveLoan(t *testing.T) {
 	}
 }
 
+func TestApproveLoanRejectsSpecimenThatBecamePoor(t *testing.T) {
+	svc := newTestService()
+	spec, err := svc.RegisterSpecimen("膜翅目", "借展前待复查标本", domain.ConditionGood)
+	if err != nil {
+		t.Fatalf("register specimen failed: %v", err)
+	}
+	loan, err := svc.ApplyLoan(spec.ID, "巡展单位")
+	if err != nil {
+		t.Fatalf("apply loan failed: %v", err)
+	}
+	if err := svc.CheckCondition(spec.ID, domain.ConditionPoor); err != nil {
+		t.Fatalf("check condition failed: %v", err)
+	}
+
+	err = svc.ApproveLoan(loan.ID)
+	if !errors.Is(err, ErrSpecimenConditionPoor) {
+		t.Fatalf("condition became poor before approval, expected ErrSpecimenConditionPoor, got %v", err)
+	}
+}
+
 func TestReturnLoan_Damaged_RestrictsSpecimen(t *testing.T) {
 	svc := newTestService()
 
