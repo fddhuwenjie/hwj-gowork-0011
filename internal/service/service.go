@@ -179,6 +179,7 @@ func (s *Service) ApproveLoan(loanID string) error {
 }
 
 // CheckoutLoan 出库
+// 仅已批准（approved）的申请方可出库，跳过审核直接出库将被拒绝。
 func (s *Service) CheckoutLoan(loanID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -187,6 +188,10 @@ func (s *Service) CheckoutLoan(loanID string) error {
 	if err != nil {
 		return ErrLoanNotFound
 	}
+	if loan.Status != domain.LoanApproved {
+		return ErrInvalidLoanState
+	}
+
 	loan.Status = domain.LoanCheckedOut
 	return s.repo.UpdateLoan(loan)
 }
