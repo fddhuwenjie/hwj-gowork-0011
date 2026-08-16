@@ -113,7 +113,7 @@ func (r *MemoryRepository) ListActiveLoans(specimenID string) []domain.LoanAppli
 
 func isActiveLoanStatus(status domain.LoanStatus) bool {
 	switch status {
-	case domain.LoanPending, domain.LoanApproved, domain.LoanCheckedOut:
+	case domain.LoanApproved, domain.LoanCheckedOut:
 		return true
 	default:
 		return false
