@@ -43,6 +43,15 @@ func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
 }
 
+// statusForCondition 根据保存状况决定标本的借出状态。
+// 保存状况不佳的标本登记后应立即受到借展限制。
+func statusForCondition(condition domain.SpecimenCondition) domain.SpecimenStatus {
+	if condition == domain.ConditionPoor {
+		return domain.SpecimenRestricted
+	}
+	return domain.SpecimenAvailable
+}
+
 // RegisterSpecimen 登记标本
 func (s *Service) RegisterSpecimen(category, name string, condition domain.SpecimenCondition) (domain.Specimen, error) {
 	s.mu.Lock()
@@ -52,15 +61,13 @@ func (s *Service) RegisterSpecimen(category, name string, condition domain.Speci
 		return domain.Specimen{}, ErrInvalidCondition
 	}
 
-	status := domain.SpecimenAvailable
-
 	s.specSeq++
 	spec := domain.Specimen{
 		ID:        fmt.Sprintf("SP%03d", s.specSeq),
 		Category:  category,
 		Name:      name,
 		Condition: condition,
-		Status:    status,
+		Status:    statusForCondition(condition),
 	}
 
 	if err := s.repo.CreateSpecimen(spec); err != nil {
@@ -84,11 +91,7 @@ func (s *Service) CheckCondition(specimenID string, condition domain.SpecimenCon
 	}
 
 	spec.Condition = condition
-	if condition == domain.ConditionPoor {
-		spec.Status = domain.SpecimenRestricted
-	} else {
-		spec.Status = domain.SpecimenAvailable
-	}
+	spec.Status = statusForCondition(condition)
 
 	return s.repo.UpdateSpecimen(spec)
 }
