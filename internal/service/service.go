@@ -214,6 +214,9 @@ func (s *Service) ReturnLoan(loanID string, damaged bool) error {
 		if err != nil {
 			return ErrSpecimenNotFound
 		}
+		// 归还时发现损伤：标本保存状况降为不佳，并限制借出，
+		// 使申请状态、标本限制状态与保存状况三者保持一致。
+		spec.Condition = domain.ConditionPoor
 		spec.Status = domain.SpecimenRestricted
 		if err := s.repo.UpdateSpecimen(spec); err != nil {
 			return err

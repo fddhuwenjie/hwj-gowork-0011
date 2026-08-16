@@ -106,6 +106,72 @@ func TestReturnLoan_Damaged_RestrictsSpecimen(t *testing.T) {
 	}
 }
 
+func TestReturnLoan_Undamaged_PreservesSpecimen(t *testing.T) {
+	svc := newTestService()
+
+	// 登记良好标本
+	spec, err := svc.RegisterSpecimen("鞘翅目", "独角仙", domain.ConditionGood)
+	if err != nil {
+		t.Fatalf("register specimen failed: %v", err)
+	}
+
+	// 创建申请、批准、出库
+	loan, err := svc.ApplyLoan(spec.ID, "自然博物馆")
+	if err != nil {
+		t.Fatalf("apply loan failed: %v", err)
+	}
+	if err := svc.ApproveLoan(loan.ID); err != nil {
+		t.Fatalf("approve loan failed: %v", err)
+	}
+	if err := svc.CheckoutLoan(loan.ID); err != nil {
+		t.Fatalf("checkout loan failed: %v", err)
+	}
+
+	// 无损归还
+	if err := svc.ReturnLoan(loan.ID, false); err != nil {
+		t.Fatalf("return loan failed: %v", err)
+	}
+
+	// 无损归还不应改变标本保存状况，且标本应恢复为可借状态
+	updatedSpec, err := svc.repo.GetSpecimen(spec.ID)
+	if err != nil {
+		t.Fatalf("get specimen failed: %v", err)
+	}
+	if updatedSpec.Condition != domain.ConditionGood {
+		t.Fatalf("expected good condition after undamaged return, got %s", updatedSpec.Condition)
+	}
+	if updatedSpec.Status != domain.SpecimenAvailable {
+		t.Fatalf("expected available status after undamaged return, got %s", updatedSpec.Status)
+	}
+
+	// 申请状态应为已归还（无损伤）
+	updatedLoan, err := svc.repo.GetLoan(loan.ID)
+	if err != nil {
+		t.Fatalf("get loan failed: %v", err)
+	}
+	if updatedLoan.Status != domain.LoanReturned {
+		t.Fatalf("expected returned status, got %s", updatedLoan.Status)
+	}
+
+	// 无损归还后标本应重新可被借出
+	available := svc.ListAvailableSpecimens(spec.Category)
+	found := false
+	for _, s := range available {
+		if s.ID == spec.ID {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("expected specimen %s to be available again after undamaged return", spec.ID)
+	}
+
+	// 无损归还后应能再次创建新的借展申请
+	if _, err := svc.ApplyLoan(spec.ID, "另一个单位"); err != nil {
+		t.Fatalf("expected to create a new loan after undamaged return, got %v", err)
+	}
+}
+
 func TestListAvailableSpecimens_ByCategory(t *testing.T) {
 	svc := newTestService()
 
