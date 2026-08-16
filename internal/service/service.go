@@ -187,10 +187,6 @@ func (s *Service) CheckoutLoan(loanID string) error {
 	if err != nil {
 		return ErrLoanNotFound
 	}
-	if loan.Status != domain.LoanApproved {
-		return ErrInvalidLoanState
-	}
-
 	loan.Status = domain.LoanCheckedOut
 	return s.repo.UpdateLoan(loan)
 }

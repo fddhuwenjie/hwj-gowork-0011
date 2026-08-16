@@ -54,6 +54,23 @@ func TestDuplicateActiveLoan(t *testing.T) {
 	}
 }
 
+func TestCheckoutLoanRejectsPendingApplication(t *testing.T) {
+	svc := newTestService()
+	spec, err := svc.RegisterSpecimen("双翅目", "待审批标本", domain.ConditionGood)
+	if err != nil {
+		t.Fatalf("register specimen failed: %v", err)
+	}
+	loan, err := svc.ApplyLoan(spec.ID, "临时展览单位")
+	if err != nil {
+		t.Fatalf("apply loan failed: %v", err)
+	}
+
+	err = svc.CheckoutLoan(loan.ID)
+	if !errors.Is(err, ErrInvalidLoanState) {
+		t.Fatalf("pending application must not be checked out, got %v", err)
+	}
+}
+
 func TestReturnLoan_Damaged_RestrictsSpecimen(t *testing.T) {
 	svc := newTestService()
 
