@@ -88,7 +88,7 @@ func (s *Service) CheckCondition(specimenID string, condition domain.SpecimenCon
 
 	spec.Condition = condition
 	if condition == domain.ConditionPoor {
-		spec.Status = domain.SpecimenAvailable
+		spec.Status = domain.SpecimenRestricted
 	} else {
 		spec.Status = domain.SpecimenAvailable
 	}
